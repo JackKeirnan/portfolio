@@ -231,6 +231,16 @@ test.describe("retro extras", () => {
     await page.mouse.move(first.x + 10, second.y + second.height - 5, { steps: 5 });
     await page.mouse.up();
     await expect(page.locator("[data-selected]")).toHaveCount(2);
+    // the right-click menu opens without its items highlighted as text
+    await page.mouse.click(700, 400, { button: "right" });
+    await expect(page.getByRole("menu", { name: "Desktop menu" })).toBeVisible();
+    expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
+    // opening a window clears the icon selection
+    await page.getByRole("menuitem", { name: "About JackOS" }).click();
+    await expect(page.locator("[data-selected]")).toHaveCount(0);
+    // and its text doesn't open already highlighted
+    await expect(page.getByRole("dialog", { name: "About JackOS" })).toBeVisible();
+    expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
   });
 
   test("double-clicking icons opens windows without selecting any text", async ({ page }) => {
