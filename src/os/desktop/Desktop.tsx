@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AppContent } from "../appComponents";
 import { APPS } from "../apps";
 import { boxesOverlap, boxFromPoints, type Box } from "../geometry";
@@ -21,6 +21,8 @@ export function Desktop() {
   const navRef = useRef<HTMLElement>(null);
   // stable so the menu's outside-click listener isn't re-subscribed on every render
   const closeMenu = useCallback(() => setMenu(null), []);
+  // a window taking focus deselects the icons, so a drag-selection doesn't stay lit behind it
+  useEffect(() => setSelected(new Set()), [wm.state.focusedId]);
 
   const desktopApps = APPS.filter((app) => app.onDesktop);
   const icons = byName ? [...desktopApps].sort((a, b) => a.title.localeCompare(b.title)) : desktopApps;
@@ -46,6 +48,8 @@ export function Desktop() {
     };
     const onEnd = () => {
       setLasso(null);
+      // the drag leaves an empty text selection across the desktop; a window opened inside it would show up highlighted
+      window.getSelection()?.removeAllRanges();
       area.removeEventListener("pointermove", onMove);
       area.removeEventListener("pointerup", onEnd);
       area.removeEventListener("pointercancel", onEnd);
